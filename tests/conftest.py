@@ -19,20 +19,21 @@ class QuietHandler(SimpleHTTPRequestHandler):
     def log_message(self, *args): ...
 
 
-def ffmpeg(*args):
-    subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-y", *map(str, args)],
-                   check=True, capture_output=True)
+def ffmpeg(folder, *args):
+    # FFmpeg misplaces DASH segments when given a Windows path, so use bare file names.
+    subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-y", *args],
+                   check=True, capture_output=True, cwd=folder)
 
 
 @pytest.fixture(scope="session")
 def site(tmp_path_factory):
     """A local website with a page (thumbnail + video) and separate DASH audio/video streams."""
     root = tmp_path_factory.mktemp("site")
-    ffmpeg("-f", "lavfi", "-i", "testsrc=size=640x360:rate=25:duration=3",
+    ffmpeg(root, "-f", "lavfi", "-i", "testsrc=size=640x360:rate=25:duration=3",
            "-f", "lavfi", "-i", "sine=duration=3",
-           "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", root / "clip.mp4")
-    ffmpeg("-i", root / "clip.mp4", "-frames:v", "1", root / "thumb.webp")
-    ffmpeg("-i", root / "clip.mp4", "-c", "copy", "-f", "dash", root / "stream.mpd")
+           "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "clip.mp4")
+    ffmpeg(root, "-i", "clip.mp4", "-frames:v", "1", "thumb.webp")
+    ffmpeg(root, "-i", "clip.mp4", "-c", "copy", "-f", "dash", "stream.mpd")
     server = ThreadingHTTPServer(("127.0.0.1", 0), partial(QuietHandler, directory=root))
     base = f"http://127.0.0.1:{server.server_port}"
     (root / "page.html").write_text(PAGE % (base, base))
