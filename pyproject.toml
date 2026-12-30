@@ -1,0 +1,29 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "clipjar"
+version = "0.1.0"
+description = "A simple desktop app that saves YouTube videos as MP4 or MP3"
+readme = "README.md"
+license = "GPL-3.0-or-later"
+requires-python = ">=3.11"
+dependencies = [
+    "deno>=2.9",
+    "imageio-ffmpeg>=0.6",
+    "PySide6-Essentials>=6.8",
+    "yt-dlp[default]>=2026.12.12",
+]
+
+[project.gui-scripts]
+clipjar = "clipjar.app:main"
+
+[dependency-groups]
+dev = ["pillow>=11", "pyinstaller>=6.16", "pytest>=8"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/clipjar"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
